@@ -1,0 +1,127 @@
+#+title: Vibe CLI 3.2.7 dependency audit
+
+Compared [[https://github.com/mistralai/mistral-vibe/blob/v3.2.7/pyproject.toml][upstream requirements]] with public Scheme bindings in GNU Guix at commit =da72b1c1c9d2f3eae955bb0e4b3edfa400da66bb=. Platform markers were evaluated for CPython 3.12 on x86_64 Linux. Versions refer to the bindings used in =agent/packages/cli.scm=. Other channels and alternate versioned bindings are outside this comparison. A different version does not establish runtime incompatibility. No build was attempted.
+
+The build backend requires =maturin==1.14.1=. Guix exports =maturin= version 1.15.0 from =(gnu packages build-tools)=.
+
+* No matching Guix binding (15)
+
+| Scheme name                                     | PyPI project                             | Required | Guix | Module |
+|-------------------------------------------------+------------------------------------------+----------+------+--------|
+| python-agent-client-protocol                    | agent-client-protocol                    |    1.0.0 | —    | —      |
+| python-jsonpath                                 | jsonpath-python                          |    1.1.5 | —    | —      |
+| python-mcp-types                                | mcp-types                                |    2.3.0 | —    | —      |
+| python-miniaudio                                | miniaudio                                |     1.73 | —    | —      |
+| python-mistralai                                | mistralai                                |    3.5.0 | —    | —      |
+| python-mistralai-otel-observability             | mistralai-otel-observability             |    0.6.1 | —    | —      |
+| python-mistralai-vibe-harness                   | mistralai-vibe-harness                   |   0.1.49 | —    | —      |
+| python-opentelemetry-exporter-http-transport    | opentelemetry-exporter-http-transport    |   0.66b1 | —    | —      |
+| python-opentelemetry-exporter-otlp-common       | opentelemetry-exporter-otlp-common       |   0.66b1 | —    | —      |
+| python-opentelemetry-exporter-otlp-proto-common | opentelemetry-exporter-otlp-proto-common |   1.45.1 | —    | —      |
+| python-opentelemetry-exporter-otlp-proto-http   | opentelemetry-exporter-otlp-proto-http   |   1.45.1 | —    | —      |
+| python-opentelemetry-proto                      | opentelemetry-proto                      |   1.45.1 | —    | —      |
+| python-rfc8785                                  | rfc8785                                  |    0.1.4 | —    | —      |
+| python-tree-sitter-bash                         | tree-sitter-bash                         |   0.25.1 | —    | —      |
+| python-uuid-utils                               | uuid-utils                               |    1.2.0 | —    | —      |
+
+* Available at the pinned version (29)
+
+| Scheme name                      | PyPI project              | Required |     Guix | Module                         |
+|----------------------------------+---------------------------+----------+----------+--------------------------------|
+| python-annotated-types           | annotated-types           |    0.7.0 |    0.7.0 | (gnu packages python-xyz)      |
+| python-attrs                     | attrs                     |   26.1.0 |   26.1.0 | (gnu packages python-xyz)      |
+| python-beautifulsoup4            | beautifulsoup4            |   4.14.3 |   4.14.3 | (gnu packages python-xyz)      |
+| python-charset-normalizer        | charset-normalizer        |    3.4.7 |    3.4.7 | (gnu packages python-xyz)      |
+| python-gitdb                     | gitdb                     |   4.0.12 |   4.0.12 | (gnu packages version-control) |
+| python-h11                       | h11                       |   0.16.0 |   0.16.0 | (gnu packages python-web)      |
+| python-httpcore                  | httpcore                  |    1.0.9 |    1.0.9 | (gnu packages python-web)      |
+| python-httpx                     | httpx                     |   0.28.1 |   0.28.1 | (gnu packages python-web)      |
+| python-idna                      | idna                      |     3.18 |     3.18 | (gnu packages python-xyz)      |
+| python-jaraco-classes            | jaraco-classes            |    3.4.0 |    3.4.0 | (gnu packages python-build)    |
+| python-jeepney                   | jeepney                   |    0.9.0 |      0.9 | (gnu packages python-crypto)   |
+| python-jsonschema                | jsonschema                |   4.26.0 |   4.26.0 | (gnu packages python-xyz)      |
+| python-jsonschema-specifications | jsonschema-specifications | 2025.9.1 | 2025.9.1 | (gnu packages python-xyz)      |
+| python-keyring                   | keyring                   |   25.7.0 |   25.7.0 | (gnu packages python-crypto)   |
+| python-opentelemetry-api         | opentelemetry-api         |   1.45.1 |   1.45.1 | (gnu packages python-web)      |
+| python-opentelemetry-sdk         | opentelemetry-sdk         |   1.45.1 |   1.45.1 | (gnu packages python-web)      |
+| python-pexpect                   | pexpect                   |    4.9.0 |    4.9.0 | (gnu packages python-xyz)      |
+| python-pyasn1-modules            | pyasn1-modules            |    0.4.2 |    0.4.2 | (gnu packages python-xyz)      |
+| python-dotenv                    | python-dotenv             |    1.2.2 |    1.2.2 | (gnu packages python-xyz)      |
+| python-multipart                 | python-multipart          |   0.0.32 |   0.0.32 | (gnu packages python-xyz)      |
+| python-pyyaml                    | pyyaml                    |    6.0.3 |    6.0.3 | (gnu packages python-xyz)      |
+| python-referencing               | referencing               |   0.37.0 |   0.37.0 | (gnu packages python-xyz)      |
+| python-requests                  | requests                  |   2.34.2 |   2.34.2 | (gnu packages python-web)      |
+| python-six                       | six                       |   1.17.0 |   1.17.0 | (gnu packages python-build)    |
+| python-socksio                   | socksio                   |    1.0.0 |    1.0.0 | (gnu packages python-web)      |
+| python-soupsieve                 | soupsieve                 |      4.0 |      4.0 | (gnu packages python-xyz)      |
+| python-truststore                | truststore                |   0.10.4 |   0.10.4 | (gnu packages python-web)      |
+| python-typing-extensions         | typing-extensions         |   4.16.0 |   4.16.0 | (gnu packages python-build)    |
+| python-websockets                | websockets                |     16.0 |     16.0 | (gnu packages python-web)      |
+
+* Available at a different version (52)
+
+| Scheme name                               | PyPI project                       |    Required |             Guix | Module                            |
+|-------------------------------------------+------------------------------------+-------------+------------------+-----------------------------------|
+| python-anyio                              | anyio                              |      4.15.1 |           4.16.0 | (gnu packages python-xyz)         |
+| python-authlib                            | authlib                            |       1.9.1 |           1.6.12 | (gnu packages python-web)         |
+| python-brotli                             | brotli                             |       1.2.1 |            1.2.0 | (gnu packages python-compression) |
+| python-cachetools                         | cachetools                         |       7.0.6 |            6.1.0 | (gnu packages python-xyz)         |
+| python-certifi                            | certifi                            |  2026.10.19 |       2026.05.20 | (gnu packages python-crypto)      |
+| python-cffi                               | cffi                               |       2.1.1 |           1.17.1 | (gnu packages libffi)             |
+| python-click                              | click                              |       8.3.3 |            8.4.1 | (gnu packages python-xyz)         |
+| python-croniter                           | croniter                           |       6.2.4 |            5.0.1 | (gnu packages python-xyz)         |
+| python-cryptography                       | cryptography                       |      51.0.0 |           44.0.0 | (gnu packages python-crypto)      |
+| python-eval-type-backport                 | eval-type-backport                 |       0.3.1 |            0.4.0 | (gnu packages python-xyz)         |
+| python-filelock                           | filelock                           |       4.2.1 |           3.32.7 | (gnu packages python-xyz)         |
+| python-gitpython                          | gitpython                          |       3.2.1 |           3.1.44 | (gnu packages version-control)    |
+| python-giturlparse                        | giturlparse                        |      0.15.0 |           0.12.0 | (gnu packages python-web)         |
+| python-google-auth                        | google-auth                        |      2.62.0 |           2.56.0 | (gnu packages python-web)         |
+| python-googleapis-common-protos           | googleapis-common-protos           |      1.74.0 |           1.66.0 | (gnu packages python-web)         |
+| python-httpcore2                          | httpcore2                          |      2.16.0 |            2.4.0 | (gnu packages python-web)         |
+| python-httpx2                             | httpx2                             |      2.16.0 |            2.4.0 | (gnu packages python-web)         |
+| python-humanize                           | humanize                           |      4.16.0 |           4.14.0 | (gnu packages python-xyz)         |
+| python-jaraco-context                     | jaraco-context                     |       6.1.2 |            6.0.1 | (gnu packages python-build)       |
+| python-jaraco-functools                   | jaraco-functools                   |       4.4.0 |            4.2.1 | (gnu packages python-build)       |
+| python-joserfc                            | joserfc                            |       1.7.7 |            1.5.0 | (gnu packages python-web)         |
+| python-jsonpatch                          | jsonpatch                          |        1.48 |             1.33 | (gnu packages python-xyz)         |
+| python-jsonpointer                        | jsonpointer                        |        3.12 |            3.1.1 | (gnu packages python-xyz)         |
+| python-markdownify                        | markdownify                        |       1.2.3 |            1.1.0 | (gnu packages markup)             |
+| python-mcp                                | mcp                                |       2.3.0 |           1.30.0 | (gnu packages python-web)         |
+| python-more-itertools                     | more-itertools                     |      11.0.2 |           10.6.0 | (gnu packages python-build)       |
+| python-opentelemetry-semantic-conventions | opentelemetry-semantic-conventions |      0.66b1 |           0.58b0 | (gnu packages python-web)         |
+| python-packaging                          | packaging                          |        26.3 |             26.2 | (gnu packages python-build)       |
+| python-protobuf                           | protobuf                           |      6.33.6 |           3.20.3 | (gnu packages protobuf)           |
+| python-ptyprocess                         | ptyprocess                         |       0.7.0 |  0.7.0-0.12d3221 | (gnu packages python-xyz)         |
+| python-pyasn1                             | pyasn1                             |       0.6.5 |            0.6.3 | (gnu packages python-xyz)         |
+| python-pycparser                          | pycparser                          |         3.0 |             2.22 | (gnu packages python-xyz)         |
+| python-pydantic                           | pydantic                           |      2.14.3 |           2.12.5 | (gnu packages python-xyz)         |
+| python-pydantic-core                      | pydantic-core                      |      2.50.4 |           2.41.5 | (gnu packages python-xyz)         |
+| python-pydantic-settings                  | pydantic-settings                  |      2.14.2 |           2.12.0 | (gnu packages python-xyz)         |
+| python-pyjwt                              | pyjwt                              |      2.15.1 |           2.10.1 | (gnu packages python-xyz)         |
+| python-dateutil                           | python-dateutil                    | 2.9.0.post0 |            2.9.0 | (gnu packages time)               |
+| python-rpds-py                            | rpds-py                            |    2026.9.1 |           0.30.0 | (gnu packages python-xyz)         |
+| python-secretstorage                      | secretstorage                      |       3.5.0 |            3.3.3 | (gnu packages python-crypto)      |
+| python-sentry-sdk                         | sentry-sdk                         |      2.73.0 |           2.59.0 | (gnu packages python-xyz)         |
+| python-setproctitle                       | setproctitle                       |       1.3.8 |            1.3.7 | (gnu packages python-xyz)         |
+| python-smmap                              | smmap                              |       5.0.3 |            5.0.2 | (gnu packages python-xyz)         |
+| python-sse-starlette                      | sse-starlette                      |       3.4.1 |            3.4.4 | (gnu packages python-web)         |
+| python-starlette                          | starlette                          |       1.3.1 |           1.10.0 | (gnu packages python-web)         |
+| python-structlog                          | structlog                          |      26.1.0 |           25.5.0 | (gnu packages python-xyz)         |
+| python-tenacity                           | tenacity                           |       9.2.1 |            9.1.4 | (gnu packages python-xyz)         |
+| python-tomlkit                            | tomlkit                            |      0.15.2 |           0.15.0 | (gnu packages python-xyz)         |
+| python-tree-sitter                        | tree-sitter                        |      0.26.0 |           0.25.2 | (gnu packages tree-sitter)        |
+| python-typing-inspection                  | typing-inspection                  |       0.4.5 |            0.4.2 | (gnu packages python-xyz)         |
+| python-urllib3                            | urllib3                            |       2.8.0 |            2.7.0 | (gnu packages python-web)         |
+| python-uvicorn                            | uvicorn                            |      0.46.0 | 0.49.0-0.e8a31bc | (gnu packages python-web)         |
+| python-watchfiles                         | watchfiles                         |       1.3.0 |            1.1.1 | (gnu packages python-xyz)         |
+
+* Excluded by upstream platform markers (6)
+
+| Scheme name           | PyPI project   | Required | Guix    | Module                            |
+|-----------------------+----------------+----------+---------+-----------------------------------|
+| python-brotlicffi     | brotlicffi     |  1.2.1.0 | 1.2.0.1 | (gnu packages python-compression) |
+| python-colorama       | colorama       |    0.4.6 | 0.4.6   | (gnu packages python-build)       |
+| python-httpx2-jsfetch | httpx2-jsfetch |      1.0 | —       | —                                 |
+| python-pywin32        | pywin32        |      312 | —       | —                                 |
+| python-pywin32-ctypes | pywin32-ctypes |    0.2.3 | —       | —                                 |
+| python-pywinpty       | pywinpty       |    3.1.2 | —       | —                                 |
