@@ -51,7 +51,7 @@
     (home-page "https://github.com/mistralai/mistral-vibe")
     (synopsis "Prebuilt Mistral Vibe application server")
     (description "This package provides the standalone app server for Mistral Vibe.")
-    (license #f)))
+    (license license:asl2.0)))
 
 (define-public vibe-cli
   (package
@@ -110,7 +110,7 @@
     (description
      "This package pairs the Rust Vibe client from Mistral's ACP distribution
 with its standalone application server.")
-    (license #f)))
+    (license license:asl2.0)))
 
 (define-public codex-cli
   (package
