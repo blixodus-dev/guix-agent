@@ -3,9 +3,9 @@
 ;; that accepts a '--manifest' (or '-m') option.
 
 (specifications->manifest
- (list "codex-cli-blix"
-       "antigravity-cli-blix"
-       "claude-cli-blix"
+ (list "codex-cli"
+       "antigravity-cli"
+       "claude-code-cli"
        "bubblewrap"
        "guix"
        "git"
