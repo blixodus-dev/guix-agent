@@ -29,8 +29,8 @@ where they look for the manifest and relay script too.
   credentials on the host and run =gh auth status= inside the relaunched
   container to verify access.
 - Start =./bin/vibe-container= interactively to configure Vibe in its own
-  home, then exit. First launch downloads mistral-vibe with pip into
-  =~/.venv= inside the container. The version is unpinned. Configure Codex
+  home, then exit. Both modes use the =vibe-cli= Guix package from the
+  checkout. Configure Codex
   separately in its own container. Moving the checkout changes the homes
   selected by the launchers. Keep credentials and runtime state outside Git.
 

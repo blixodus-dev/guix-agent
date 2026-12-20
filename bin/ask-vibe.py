@@ -14,7 +14,7 @@ def reply(prompt):
         return b"1Expected 1 to 32768 bytes of prompt text.\n"
     try:
         result = subprocess.run(
-            [Path.home() / ".venv/bin/vibe", "-p", "--max-turns", "1",
+            ["vibe", "-p", "--max-turns", "1",
              "--enabled-tools", "__no_tools__"],
             input=prompt, stdout=subprocess.PIPE, timeout=TIMEOUT,
         )

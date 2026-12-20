@@ -9,6 +9,7 @@
  (list "codex-cli"
        "antigravity-cli"
        "claude-code-cli"
+       "vibe-cli"
        "bubblewrap"
        "guix"
        "git"

@@ -21,22 +21,13 @@ chmod 700 "$project_home"
 
 agent_config="${XDG_CONFIG_HOME:-$HOME/.config}/ai-agent"
 
-bootstrap='
-    set -eu
-    venv="$HOME/.venv"
-    if [ ! -x "$venv/bin/vibe" ]; then
-        python3 -m venv "$venv"
-        "$venv/bin/python" -m pip install mistral-vibe
-    fi
-'
-
 if [ "${1-}" = --serve-codex ]; then
     relay="$HOME/agents/codex/${project_path#/}/.vibe-relay"
     [ ! -L "$relay" ] || exit 1
     (umask 077; mkdir -p "$relay")
     set -- --share="$relay=/relay" \
         --expose="$project_root/bin/ask-vibe.py=/ask-vibe" \
-        -m "$project_root/manifest" -- bash -c "$bootstrap"'
+        -- bash -euc '
             work=$(mktemp -d)
             cd "$work"
             exec python3 /ask-vibe --serve
@@ -45,13 +36,14 @@ else
     set -- --share="$project_root=$container_project" \
         --expose="$agent_config/gh=$container_home/.config/gh" \
         --expose="$agent_config/git=$container_home/.config/git" \
-        -m "$project_root/manifest" -- bash -c "$bootstrap"'
-            cd "$HOME/workspace" || exit 1
-            exec "$HOME/.venv/bin/vibe" "$@"
+        -- bash -euc '
+            cd "$HOME/workspace"
+            exec vibe "$@"
         ' vibe "$@"
 fi
 
 exec guix shell \
+    -L "$project_root" -m "$project_root/manifest" \
     --container \
     --nesting \
     --network \
