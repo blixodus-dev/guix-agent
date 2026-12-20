@@ -13,14 +13,14 @@ To get this channel on your system, add the following to your
 channels.
 
 #+begin_src scheme
-(cons (channel
-       (name 'guix-agent)
-       (url "https://github.com/blixodus-dev/guix-agent.git")
-       (branch "main")
-       (introduction
-        (make-channel-introduction
-         "9d9fb350ef03ed808ed8ce17c8b86ad497102311"
-         (openpgp-fingerprint
-          "B388 1F2B 28BF 418F 7974  9972 E6DD BED1 04B1 6C20"))))
-      %default-channels)
+  (channel
+   (name 'guix-agent)
+   (url "https://github.com/blixodus-dev/guix-agent.git")
+   (branch "main")
+   (introduction
+    (make-channel-introduction
+     "9d9fb350ef03ed808ed8ce17c8b86ad497102311"
+     (openpgp-fingerprint
+      "B388 1F2B 28BF 418F 7974  9972 E6DD BED1 04B1 6C20"))))
+  %default-channels)
 #+end_src
