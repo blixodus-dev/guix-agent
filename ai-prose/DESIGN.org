@@ -199,8 +199,8 @@ that require a separate kernel.
 ** Migration from the prototype
 
 The launchers currently read a project manifest, expose broad network
-access and enable nesting. The relay code comes from the project and
-Vibe can install itself with pip. Move trusted launch code, manifests,
+access and enable nesting. The relay code and Vibe package definition come
+from the project. Move trusted launch code, manifests,
 adapters and policy outside writable projects. Pin backend dependencies.
 Treat repository manifests, package recipes and suggested permissions as
 proposals. Never evaluate arbitrary project Scheme in the host resolver.

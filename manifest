@@ -20,7 +20,6 @@
        "poppler"
        "tesseract-ocr"
        "python"
-       "python-pip"
        "bash"
        "coreutils"
        "findutils"
