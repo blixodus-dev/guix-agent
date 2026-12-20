@@ -30,6 +30,49 @@
              ((equal? release (assoc-ref manifest "version"))))
     manifest))
 
+(define %vibe-base
+  "https://github.com/mistralai/mistral-vibe/releases/download/")
+
+(define* (import-vibe-release package #:key version partial-version?)
+  (define api "https://api.github.com/repos/mistralai/mistral-vibe/releases/")
+  ;; Only offer releases that provide both halves of the Linux client.
+  (define (bundle-url metadata release component)
+    (let* ((filename (string-append "vibe-" component "-linux-x86_64-"
+                                    release ".zip"))
+           (url (string-append %vibe-base "v" release "/" filename)))
+      (and (any (lambda (asset)
+                  (equal? url (assoc-ref asset "browser_download_url")))
+                (vector->list (assoc-ref metadata "assets")))
+           url)))
+  (and-let* ((path (if (and version (not partial-version?))
+                       (string-append "tags/v" version)
+                       "latest"))
+             (metadata (json-fetch (string-append api path)))
+             ((not (assoc-ref metadata "prerelease")))
+             ((not (assoc-ref metadata "draft")))
+             (tag (assoc-ref metadata "tag_name"))
+             (tag-match (string-match "^v([0-9]+[.][0-9]+[.][0-9]+)$" tag))
+             (release (match:substring tag-match 1))
+             ((find-version (list release) version partial-version?))
+             (client (bundle-url metadata release "acp"))
+             (server (bundle-url metadata release "app-server"))
+             (url (if (string=? (package-name package) "vibe-cli")
+                      client server)))
+    (upstream-source
+     (package (package-name package))
+     (version release)
+     (urls (list url)))))
+
+(define-public %vibe-cli-updater
+  (upstream-updater
+   (name 'vibe-cli)
+   (description "Refresh the Mistral Vibe client and app server from GitHub releases")
+   (pred (let ((client? (binary-package? "vibe-cli" %vibe-base))
+               (server? (binary-package? "vibe-app-server" %vibe-base)))
+           (lambda (package)
+             (or (client? package) (server? package)))))
+   (import import-vibe-release)))
+
 (define %codex-base
   "https://github.com/openai/codex/releases/download/")
 

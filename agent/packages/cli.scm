@@ -10,6 +10,49 @@
   #:use-module (gnu packages elf)
   #:use-module (gnu packages musl))
 
+(define-public vibe-app-server
+  (package
+    (name "vibe-app-server")
+    (version "3.2.7")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append
+             "https://github.com/mistralai/mistral-vibe/releases/download/v"
+             version "/vibe-app-server-linux-x86_64-" version ".zip"))
+       (sha256
+        (base32 "04c81ml3y1086rd894cx0j0d5ingkg6g24zj6l4aqacw7zvdxifg"))))
+    (supported-systems '("x86_64-linux"))
+    (build-system copy-build-system)
+    (native-inputs (list patchelf unzip))
+    (inputs (list glibc zlib))
+    (arguments
+     (list
+      ;; PyInstaller loads its private libraries relative to the executable.
+      #:strip-binaries? #f
+      #:validate-runpath? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (delete 'unpack)
+          (replace 'install
+            (lambda* (#:key source inputs #:allow-other-keys)
+              (let* ((dir (string-append #$output "/libexec/vibe"))
+                     (server (string-append dir "/vibe-app-server")))
+                (mkdir-p dir)
+                (invoke "unzip" "-q" source "-d" dir)
+                (chmod server #o755)
+                (invoke "patchelf" "--set-interpreter"
+                        (search-input-file inputs "/lib/ld-linux-x86-64.so.2")
+                        "--set-rpath" (string-append #$glibc "/lib:" #$zlib "/lib")
+                        server)
+                (mkdir-p (string-append #$output "/bin"))
+                (symlink server (string-append #$output "/bin/vibe-app-server"))))))))
+    (properties '((upstream-name . "mistral-vibe")))
+    (home-page "https://github.com/mistralai/mistral-vibe")
+    (synopsis "Prebuilt Mistral Vibe application server")
+    (description "This package provides the standalone app server for Mistral Vibe.")
+    (license #f)))
+
 (define-public vibe-cli
   (package
     (name "vibe-cli")
@@ -25,48 +68,31 @@
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf unzip))
-    (inputs (list bash-minimal glibc zlib))
+    (inputs (list bash-minimal glibc vibe-app-server))
     (arguments
      (list
-      ;; Stripping the PyInstaller executable destroys its embedded archive.
       #:strip-binaries? #f
-      #:validate-runpath? #f
       #:phases
       #~(modify-phases %standard-phases
           (replace 'unpack
             (lambda* (#:key source #:allow-other-keys)
               ;; Only the Rust client is needed from the ACP bundle.
-              (invoke "unzip" "-qj" source "_internal/vibe/_bin/vibe-rs")
-              (invoke
-               "unzip" "-q"
-               #$(origin
-                   (method url-fetch)
-                   (uri (string-append
-                         "https://github.com/mistralai/mistral-vibe/releases/"
-                         "download/v" version "/vibe-app-server-linux-x86_64-"
-                         version ".zip"))
-                   (sha256
-                    (base32
-                     "04c81ml3y1086rd894cx0j0d5ingkg6g24zj6l4aqacw7zvdxifg")))
-               "-d" "server")))
+              (invoke "unzip" "-qj" source "_internal/vibe/_bin/vibe-rs")))
           (replace 'install
             (lambda* (#:key inputs #:allow-other-keys)
+              (unless (string=? #$version #$(package-version vibe-app-server))
+                (error "Refresh vibe-cli and vibe-app-server together"))
               (let* ((bin (string-append #$output "/bin"))
                      (client (string-append bin "/vibe"))
-                     (libexec (string-append #$output "/libexec/vibe"))
-                     (server (string-append libexec "/vibe-app-server"))
-                     (loader (search-input-file inputs "/lib/ld-linux-x86-64.so.2")))
+                     (libexec (string-append #$vibe-app-server "/libexec/vibe"))
+                     (server (string-append libexec "/vibe-app-server")))
                 (mkdir-p bin)
                 (copy-file "vibe-rs" client)
-                (copy-recursively "server" libexec)
-                (for-each
-                 (lambda (file)
-                   (chmod file #o755)
-                   (invoke "patchelf" "--set-interpreter" loader "--set-rpath"
-                           (string-append #$glibc "/lib:" #$zlib "/lib:"
-                                          libexec "/_internal")
-                           file))
-                 (list client server))
+                (chmod client #o755)
+                (invoke "patchelf" "--set-interpreter"
+                        (search-input-file inputs "/lib/ld-linux-x86-64.so.2")
+                        "--set-rpath" (string-append #$glibc "/lib:" libexec "/_internal")
+                        client)
                 (wrap-program client
                   `("VIBE_APP_SERVER_BIN" = (,server))
                   `("VIBE_INVOCATION_BIN" = (,client))))))
@@ -78,6 +104,7 @@
               ;; This exercises the client/server handshake without an API key.
               (with-output-to-file "schema.json"
                 (lambda () (invoke vibe "config" "schema"))))))))
+    (properties '((upstream-name . "mistral-vibe")))
     (home-page "https://github.com/mistralai/mistral-vibe")
     (synopsis "Prebuilt Mistral Vibe terminal client and app server")
     (description
