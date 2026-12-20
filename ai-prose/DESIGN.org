@@ -1,6 +1,6 @@
 #+title: Guix Agents — design and workflow notes
 
-Everything below is proposed. See [[file:README.org][the prototype]] for implemented behavior.
+Everything below is proposed. See [[file:comm-exp.org][the prototype]] for implemented behavior.
 
 * Channel and launch model
 

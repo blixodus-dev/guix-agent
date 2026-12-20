@@ -1,4 +1,4 @@
-(define-module (agents packages cli)
+(define-module (agent packages cli)
   #:use-module (guix packages)
   #:use-module (guix download)
   #:use-module (guix gexp)
