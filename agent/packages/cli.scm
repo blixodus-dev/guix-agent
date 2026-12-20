@@ -11,7 +11,7 @@
 (define-public codex-cli
   (package
     (name "codex-cli")
-    (version "0.178.0")
+    (version "0.179.0")
     (source
      (origin
        (method url-fetch)
@@ -24,7 +24,7 @@
         (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "0kd8fy9s60mp93qjfj0w612mvdcas9sz8wyj4a9nqj5s33b2cdj9"))))
+         "1kxk3v7p6whkyfvfmzfivzb0xkvg1f7zp1k9qda6v6wra88xsns1"))))
     (build-system copy-build-system)
     (supported-systems '("x86_64-linux"))
     (arguments
@@ -77,7 +77,7 @@ sandbox, search tools and supporting resources.")
 (define-public claude-code-cli
   (package
     (name "claude-code-cli")
-    (version "2.1.352")
+    (version "2.1.353")
     ;; Check linux-x64-musl in VERSION/manifest.json when updating.
     (source
      (origin
@@ -86,7 +86,7 @@ sandbox, search tools and supporting resources.")
                            version "/linux-x64-musl/claude"))
        (file-name (string-append "claude-" version))
        (sha256
-        (base32 "1jygqpjdwi5ga1s4xig77nawnn34p2d7f7qa8v97asb219az6jxb"))))
+        (base32 "10j45a26axr5w1543fprn0lyyjrgpfp4nspfw8sgldxkj85yrn69"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf))
@@ -122,7 +122,7 @@ codebase, edit files and run commands from the terminal.")
   (package
     (name "antigravity-cli")
     ;; Keep the build ID in version so guix refresh updates the entire path.
-    (version "1.6.1-5833254750781440")
+    (version "1.6.2-6330288968695808")
     (source
      (origin
        (method url-fetch)
@@ -130,7 +130,7 @@ codebase, edit files and run commands from the terminal.")
              "https://storage.googleapis.com/antigravity-public/antigravity-cli/"
              version "/linux-x64-musl/cli_linux_x64_musl.tar.gz"))
        (sha256
-        (base32 "1n49rzkfam584g753nx581dkrrpjkb181i04bnm9h4ab5gcj4nqf"))))
+        (base32 "121cp6mvpmlw3bfbv6sqi9jhkls6axz6v7f3jwpb868h2nzn296g"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (arguments
