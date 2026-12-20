@@ -1,0 +1,97 @@
+#+title: Agent containers
+
+Run independent CLI agents in Guix containers and let one ask another for
+a second opinion. This snapshot supports one direction, Codex to Mistral
+Vibe. The [[file:DESIGN.org][Guix Agents design notes]] describe the proposed workflow for
+named agents, isolated workspaces, credentials, Guix tools and optional
+communication.
+
+* Reproduce the prototype
+
+Use this directory as the root of a trusted checkout. Run both launchers
+from that root on the same Linux host, with PROJECT_ROOT unset. The scripts
+derive the project from the working directory. Setting PROJECT_ROOT changes
+where they look for the manifest and relay script too.
+
+- Use Guix with working container support and the channels providing
+  =codex-cli-blix=, =antigravity-cli-blix=, =claude-cli-blix= and =gitea-cli-blix=. Their definitions and channel pins
+  are external. The copied [[file:manifest.scm][manifest]] also includes document tools inherited
+  from the original project. A stock Guix installation may fail at package
+  resolution. Review the manifest before running it.
+- Provide dedicated =git/=, =gitea-cli/= and =gh/= configuration directories under
+  =${XDG_CONFIG_HOME:-$HOME/.config}/ai-agent/=. Both interactive launchers
+  expose these read-only. Read access still discloses their contents.
+- Both interactive launchers mount the dedicated =gh/= directory at
+  =~/.config/gh=. The consultant skips this mount. Both interactive agents can
+  read and use any token in the directory, including for remote writes
+  permitted by that token. Limit access to the intended repositories.
+  Host keyring credentials do not travel with the directory. Manage
+  credentials on the host and run =gh auth status= inside the relaunched
+  container to verify access.
+- Start =./bin/vibe-container= interactively to configure Vibe in its own
+  home, then exit. First launch downloads mistral-vibe with pip into
+  =~/.venv= inside the container. The version is unpinned. Configure Codex
+  separately in its own container. Moving the checkout changes the homes
+  selected by the launchers. Keep credentials and runtime state outside Git.
+
+In host terminal one, start the foreground consultant.
+
+#+begin_src sh
+./bin/vibe-container --serve-codex
+#+end_src
+
+In host terminal two, start the interactive agent.
+
+#+begin_src sh
+./bin/codex-container
+#+end_src
+
+Ask Codex to run this command inside its container.
+
+#+begin_src sh
+python3 bin/ask-vibe.py 'Reply only with OK'
+#+end_src
+
+A smoke test returned =OK= after approval for socket access through the
+inner Codex sandbox. Keep that sandbox enabled. Ctrl+C in terminal one
+stops the relay. The client also reads stdin when given no arguments.
+Use only text approved for disclosure to the consultant's provider.
+
+* What runs where
+
+| Component | State on host under ~/agents/ | Project access |
+|-----------+-------------------------------+----------------|
+| [[file:bin/codex-container][Codex]] | codex/<project>/ | Writable workspace |
+| [[file:bin/antigravity-container][Antigravity]] | antigravity/<project>/ | Writable workspace |
+| [[file:bin/claude-container][Claude Code]] | claude/<project>/ | Writable workspace |
+| [[file:bin/vibe-container][Interactive Vibe]] | vibe/<project>/ | Writable workspace |
+| Vibe consultant | Same Vibe home | Relay script only, no project mount |
+
+Each launcher uses a dedicated container user, networking, Guix nesting
+and a persistent home. Vibe uses FHS
+emulation. In ordinary interactive mode all four can modify the same files.
+
+The consultant starts in a temporary directory without the Git mounts.
+It shares only the =.vibe-relay/= subdirectory of the Codex home at
+=/relay= and exposes the Python script read-only. It still has access to
+Vibe's state, credentials and network. The home may contain past sessions.
+
+* Wire format and limits
+
+[[file:bin/ask-vibe.py][One Python file]] implements both ends using the standard library.
+The server locks =socket.lock= and listens on =/relay/socket=. The client
+connects via =~/.vibe-relay/socket=. One connection carries one request.
+
+1. Send 1–32768 bytes of nonblank prompt text and close the write half.
+2. The server processes requests serially. It passes text on stdin to
+   =vibe -p --max-turns 1 --enabled-tools __no_tools__=. The dummy tool
+   name is an attempted empty allowlist. Verify this against each CLI
+   version before relying on it for isolation.
+3. Read one ASCII status byte (=0= success, =1= failure), then the body
+   until EOF. Errors from the CLI stay in the relay terminal. The client
+   sends the response to stdout or the failure message to stderr.
+
+The server allows 10 seconds for socket I/O and 180 seconds for the CLI.
+The client socket timeout is 195 seconds. There is no reply size limit,
+caller authentication beyond filesystem access, or budget enforcement.
+The successful prompt tested connectivity only. Treat replies as untrusted.

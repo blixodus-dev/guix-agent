@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+
+cd "${PROJECT_ROOT:-$PWD}"
+
+project_root=$(pwd -P)
+project_path=${project_root#"$HOME"/}
+
+state_home="$HOME/agents/antigravity"
+project_home="${state_home%/}/${project_path#/}"
+
+container_home="/home/antigravity"
+container_project="$container_home/workspace"
+
+(
+    umask 077
+    mkdir -p "$project_home"
+)
+
+chmod 700 "$project_home"
+
+agent_config="${XDG_CONFIG_HOME:-$HOME/.config}/ai-agent"
+
+# Cover first-run prompts before the CLI starts its fullscreen renderer.
+# Keep command output such as --help and --version on the normal screen.
+if [ "$#" -eq 0 ] && [ -t 0 ] && [ -t 1 ] && [ "${TERM-}" != dumb ]; then
+    trap 'printf "\033[?1049l"' EXIT
+    printf "\033[?1049h\033[H"
+fi
+
+guix shell \
+    --container \
+    --nesting \
+    --network \
+    --user=antigravity \
+    --no-cwd \
+    --share="$project_home=$container_home" \
+    --share="$project_root=$container_project" \
+    --expose="$agent_config/gh=$container_home/.config/gh" \
+    --expose="$agent_config/git=$container_home/.config/git" \
+    -m "$project_root/manifest.scm" \
+    -- bash -c '
+        cd "$HOME/workspace" || exit 1
+        exec agy --settings "{\"altScreenMode\":\"always\"}" "$@"
+    ' agy "$@"

@@ -1,0 +1,384 @@
+#+title: Guix Agents — design and workflow notes
+
+Everything below is proposed. See [[file:README.org][the prototype]] for implemented behavior.
+
+* Channel and launch model
+
+The Guix channel provides the =guix agent= command extension, CLI
+packages, llama.cpp and service definitions. Manage agents through
+=guix agent=. Declare named instances in Guix Home or Guix System and
+reconfigure. The next invocation uses the updated definition and keeps
+the instance's private, writable home.
+
+** Launch and authenticate
+
+#+begin_example
+guix agent chat
+guix agent codex-project -- gh auth login
+guix agent codex-project -- gh repo clone org/project
+guix agent codex-project
+#+end_example
+
+With a name alone, launch the configured CLI. After =--=, execute the
+supplied command inside the same agent environment with the same home,
+packages, mounts and permissions. Include tools such as =gh=, =gt=,
+=glab= and =git= as needed. Use their native login flows at runtime.
+Keep token values out of declarations and the Guix store. Commands in
+the same agent can access credentials saved in its home.
+
+Default to an empty workspace list and start in the agent home. A chat
+agent needs no project directory or special mode. With forge access,
+an agent can clone repositories into its home and keep them between
+sessions. Never implicitly mount the user's home. For each optional
+host directory, specify a source, container destination and access
+mode. Default to read-only (=--expose=) and opt into RW (=--share=).
+
+** Shared local inference
+
+Declare a named =llama-server= service in Guix Home or Guix System.
+Shepherd starts and supervises it independently of agent sessions.
+Configure the model, endpoint, context size, GPU settings and parallelism
+on the service. Each agent selects its CLI separately and references
+the provider by name. For example, a chat CLI and a coding CLI can both
+use =local-llm= while retaining separate homes and workspace permissions.
+
+The launcher resolves the provider and configures a compatible client
+for its API. Opening or closing a session leaves the server running.
+If the service is unavailable, report the provider name and connection
+failure. For offline use, explore a dedicated socket and container-local
+proxy to reach the server without granting general network access.
+
+*** Model weights
+
+Choose the weight source once in the inference service declaration.
+
+- Prefer a Guix =origin= with =url-fetch=, a versioned download URL and
+  an expected SHA-256 hash, as for package sources. Have Guix fetch and
+  verify the weights when building the configuration. A hash mismatch
+  must fail the build. Pass the resulting store path to =llama-server=
+  so restarts and agent launches need no download.
+- Alternatively, point the service at an existing local file such as
+  =/var/lib/models/model.gguf=. The service account needs read access.
+  This supports offline setups and avoids copying large files into the
+  store. A path alone does not pin the file's contents.
+
+** Further options to explore
+
+Consider ephemeral homes, temporary RO/RW mounts within policy, per-agent
+instructions, prompts from stdin, protected home snapshots, background
+jobs and provider status commands. The examples below explore additional
+policy and management features.
+
+* The everyday workflow
+
+Define a named agent once, inspect its effective access, then launch it
+from anywhere. A single agent should be useful without any peers or a
+permanent daemon. Choose the agent by the resources needed for the task.
+Changing CLI should not require rebuilding the workspace policy.
+
+** Three independent identities using the same Codex installation
+
+| Name | Workspace | Authority |
+|------+-----------+-----------|
+| codex-private | One restricted repository | Dedicated Gitea identity, no peers, only an approved model endpoint |
+| codex-work | Backend, frontend and shared libraries RW, infrastructure and docs RO | Work GitHub and Gitea accounts, approved work reviewers |
+| codex-general | Many explicitly unrestricted personal projects | Personal credentials, no work or private resources |
+
+Keep separate homes, login state, histories, caches and memory even when
+two agents use the same backend or directory. If a repository cannot
+leave the machine, use an offline local backend instead of a cloud CLI.
+
+** Example session (proposed commands)
+
+#+begin_example
+guix agent validate
+guix agent list
+guix agent inspect codex-work
+guix agent compare codex-private codex-general
+guix agent explain codex-work github-work
+guix agent test-isolation codex-work
+guix agent codex-work --mode propose
+guix agent status
+guix agent diff codex-work
+guix agent apply codex-work
+#+end_example
+
+Show resolved host and container paths, RO/RW, credentials by name and
+scope, network destinations, peers, tools, channel revisions, persistence
+and limits before launch. Explain which declaration granted each right.
+Use session IDs when multiple sessions match. In proposal mode, capture
+a baseline, work on a disposable copy and review the diff. Check for
+concurrent host changes before applying selected edits. Offer =guix agent
+discard= and =guix agent fork= for independent experiments on the same baseline.
+Never copy secrets or conversation history into a fork by default.
+
+* Declarative configuration
+
+Use Guile records, reusable definitions and inheritance. Illustrative
+syntax only, with credential and tool references defined separately.
+
+#+begin_src scheme
+(define work-projects
+  (workspace
+    (mounts (list (rw "~/work/backend")
+                  (rw "~/work/frontend")
+                  (rw "~/work/shared-libraries")
+                  (ro "~/work/infrastructure")
+                  (ro "~/work/documentation")))
+    (working-directory "/workspace/backend")))
+
+(define work-development
+  (agent-profile
+    (toolsets (list development-tools document-tools))
+    (channels approved-channels)
+    (package-policy 'approved-only)
+    (network work-network)))
+
+(define codex-work
+  (agent
+    (name 'codex-work)
+    (backend codex)
+    (workspace work-projects)
+    (profile work-development)
+    (credentials (list openai-work github-work gitea-work))
+    (consultants (list vibe-work local-reviewer))))
+
+(define claude-work
+  (agent
+    (inherit codex-work)
+    (name 'claude-work)
+    (backend claude-code)
+    (credentials (list anthropic-work github-work gitea-work))))
+#+end_src
+
+- Backend adapters describe packages, invocation, authentication and
+  supported interactive and headless features. Start with a generic CLI
+  adapter and specialize as needed. Reject unsupported policy requirements.
+- A workspace names resources and their destinations. A profile sets the
+  maximum authority. An agent binds them to a backend and stable identity.
+  A session is one running instance with its own lifetime and limits.
+- Roles bundle reusable instructions and skills such as code review,
+  documentation or Guix maintenance. Translate them per backend. Enforce
+  a reviewer's read-only access independently of those instructions.
+- Resolve inheritance and validate the final grants, including credential
+  compatibility. Show changes when a profile or resource collection grows.
+
+* Resources and state
+
+Maintain a resource registry with canonical paths, names, tags and
+classification. Select personal projects by both personal tag and explicit
+unrestricted classification. Leave unclassified projects out. Mount each
+authorized directory individually. Reject symlink escapes, conflicting
+destinations and writable parents that undermine narrower restrictions.
+Check for nested secrets, sockets and shared Git metadata.
+
+| Mode | Intended behavior |
+|------+-------------------|
+| ro / rw | Direct read-only exposure or writable share |
+| snapshot | Independent writable copy discarded at exit |
+| propose | Snapshot with reviewed changes returned to the host |
+| scratch | Empty temporary directory |
+| persistent | Private storage retained across sessions |
+| import / export | Explicit file selection or reviewed artifact transfer |
+
+Keep trusted declarations under =~/.config/guix-agents/= and private
+state under =~/.local/state/guix-agents/<identity>/=. Configure retention
+separately for config, logins, transcripts, memory, cache and scratch.
+Support disposable consultants. Isolate concurrent writers. When access
+changes, compare old and new trust boundaries before reusing state.
+Start clean if old private data could reach a newly authorized destination.
+
+* Enforcement and trust
+
+Assume the CLI, generated commands, project files and peer replies can
+act against the user's interests. Start with no project mounts, credentials,
+network, peers, delegation or host service sockets. Add explicit grants.
+Guix containers share the host kernel. Consider a VM runtime for workloads
+that require a separate kernel.
+
+** Migration from the prototype
+
+The launchers currently read a project manifest, expose broad network
+access and enable nesting. The relay code comes from the project and
+Vibe can install itself with pip. Move trusted launch code, manifests,
+adapters and policy outside writable projects. Pin backend dependencies.
+Treat repository manifests, package recipes and suggested permissions as
+proposals. Never evaluate arbitrary project Scheme in the host resolver.
+Keep writable root, host daemon access and shared CLI configs opt-in.
+
+** Credentials and operations
+
+Define provider, secret reference, account, allowed repositories,
+operations and lifetime. Cover model providers, GitHub, Gitea, GitLab,
+SSH, registries, databases, cloud APIs and MCP services. Resolve secrets
+at runtime outside the store, derivations, logs and session descriptions.
+Read-only credential files and environment variables still reveal secrets.
+
+Prefer provider-scoped short-lived tokens or dedicated signing sockets.
+For sensitive operations, authenticate the session at a broker, validate
+the target and action, then perform the operation outside the container.
+For example, allow opening a PR on one repo without granting merge rights.
+Do not pass through a general host SSH agent. Reject scopes that neither
+the provider nor the intermediary can enforce.
+
+** Network and information flow
+
+Offer offline, local inference, provider-only, development, research and
+explicit unrestricted policies. Treat localhost, LAN, DNS, registries and
+internal services separately. Guix's =--network= alone cannot enforce a
+destination list. Explore isolated namespaces, firewall rules and proxies.
+Separate model transport from tool execution where supported. Verify
+that shell tools cannot bypass the intended boundary.
+
+Review the combination of readable data and outbound paths, including
+consultants, publication services and model prompts. An allowed destination
+can still receive private data. Require reviewed exports where necessary.
+
+** Temporary grants and limits
+
+Show requester, resource, current and requested access, reason and expiry.
+Offer deny, once, session, timed or a reviewed permanent configuration
+change. Restart with new mounts or run a separate authorized operation
+when necessary. Expiry cannot erase data already seen. Limit CPU, memory,
+processes, disk, elapsed time, consultation depth/count and provider spend.
+Use cgroups, quotas and provider controls where available. Distinguish
+enforced limits from estimates in inspection output.
+
+* Guix tools and channels
+
+Compose a small base manifest with backend, role and workspace toolsets.
+Examples include Git and ripgrep, compilers and build tools, or Typst,
+Pandoc, Poppler and OCR. Keep the following policies selectable.
+
+1. Fixed environment for the session.
+2. Package allowlist for on-demand additions.
+3. Approved authenticated channels at pinned commits.
+4. Review unfamiliar packages or channel updates before admission.
+5. Experimental builds inside a separate disposable environment.
+
+For example, =agent-tool search graphviz= and =agent-tool request graphviz=
+would identify the package, channel, revision and policy decision. A trusted
+provisioner resolves approved packages and refreshes the environment or
+runs a dedicated tool. A persistent request proposes a configuration diff.
+Keep direct access to the host Guix daemon via =--nesting= a separate grant.
+
+For missing software, let an agent draft a Guix package and tests. Inspect
+the recipe, sources, hashes, dependencies and build phases. Isolate Scheme
+evaluation as well as builds, with no private files or credentials. Review
+results and promote approved revisions to a personal channel. Pin channel
+introductions and commits, including dependencies. Authentication verifies
+authorship. Neither signatures nor automated review guarantee safety.
+
+* Operations and reproducibility
+
+Use a session supervisor to provision resources, start optional brokers
+and services, wait for readiness and clean up on failure or cancellation.
+Offer disposable PostgreSQL and Redis services with
+private endpoints and explicit persistence. Avoid host production services
+and general container management sockets. Keep shared inference under Shepherd supervision.
+
+Use =guix agent describe=, =guix agent freeze= and =guix agent reproduce= to capture and
+reconstruct channel commits, package and backend versions, store paths,
+workspace revisions and local changes where approved, instructions, model
+settings, policy and actual grants. Retain needed artifacts under private
+access controls. Model output may vary. Record decisions and lifetimes
+without logging sensitive payloads.
+
+* Implementation sequence and acceptance checks
+
+1. Add a Guile configuration resolver and =agent= CLI. Exercise the three
+   named identities above with a fake backend and multi-directory mounts.
+2. Separate state and credentials. Implement inspection and policy diffs.
+3. Pin channels and per-agent manifests. Test real containers for denied
+   access to host home, unrelated repos, peer state, unauthorized sockets,
+   SSH agent and Guix daemon. Verify intended reads and writes too.
+4. Add network tests, resource limits, snapshots, patch review and forks.
+5. Generalize the existing relay using the experiments below. Test denied
+   peers, indirect disclosure and attempts to obtain a peer's privileges.
+6. Add mediated tool requests and isolated package development.
+7. Extend credential brokering, temporary grants, expiry and audit tests.
+8. Package the framework for Guix, Guix Home and optional Shepherd services.
+
+Keep configuration, policies, container construction, session management,
+credentials, package provisioning, communication and backend adapters in
+separate Guile modules. Maintain runnable examples, a security model and
+regression tests across kernel, Guix and CLI upgrades.
+
+* Optional agent communication
+** Start with reversible roles
+
+Let the user choose the interactive agent each session. It selects excerpts,
+asks for opinions and takes responsibility for the result. A consultant
+gets a fresh request with no implicit transcript or delegation rights.
+First add Vibe → Codex, then investigate Claude, Antigravity and local
+models. Check each provider's headless interface, authentication, tool
+controls, exit status, cancellation and usage reporting before enabling it.
+
+Possible commands from inside any participating container
+
+#+begin_example
+ask codex "Review this reasoning"
+ask local "Summarize this excerpt" < approved-excerpt.txt
+ask --agents codex,vibe,claude "Find independent objections"
+#+end_example
+
+Collect attributed answers independently before a second round of
+critique. Keep disagreement visible and verify claims against evidence.
+Do not automatically execute output or treat consensus as proof.
+
+** Transport and lifecycle
+
+Begin with one private directory per consultant under
+=~/agents/exchange/<project>/=. Give only the server write access to
+its directory. Mount authorized endpoint directories read-only in clients.
+Test socket connection, replacement denial and stale socket recovery.
+Use a project identifier that avoids path collisions and symlink surprises.
+
+Direct sockets keep the setup small. A broker becomes useful if policy,
+routing, accounting or discovery needs a central authority. It also becomes
+a failure point and sees sensitive traffic. Keep transport independent of
+the CLI so an optional MCP interface can expose the same operations.
+
+A host command such as =guix agent vibe --consultants= followed by a list
+could start selected siblings, wait for readiness and stop them on exit.
+Also consider explicit =guix agent serve=, =guix agent list= and =guix agent status=.
+Keep manual foreground startup available. Avoid a permanent daemon.
+
+** Authority per request
+
+| Proposed mode | Resource granted | Expected result |
+|---------------+------------------+-----------------|
+| ask | Approved text only | Advice |
+| review | Selected read-only files | Findings with references |
+| research | Approved queries and network access | Sourced answer |
+| propose | Disposable copy | Patch for inspection |
+| delegate | Isolated worktree | Changes awaiting review |
+
+Default to ask. Enforce access through mounts, tool restrictions and
+network policy. Worktrees can expose shared Git metadata. Test isolation
+before using them for untrusted work. Never let a prompt select host
+commands, arbitrary mounts or credentials.
+
+A private file can still leave via a caller allowed to read it and send
+arbitrary text. Restrict the caller's inputs or require review at the
+disclosure boundary. Keep private records local where required. For
+cloud consultants use approved excerpts. Avoid recording prompt bodies,
+secrets or raw replies in shared logs. Check provider session retention.
+
+** Relay experiments
+
+1. Build a fake consultant and test both directions without credentials.
+   Cover empty and oversized input, shell metacharacters, timeouts,
+   interrupted startup, parallel callers, failures and cleanup.
+2. Add a versioned request envelope with request ID, parent ID, mode,
+   deadline and limits. Bound replies and kill subprocess trees on timeout.
+   Reject recursion by default. Give consultants no outbound sockets.
+3. Add a Codex adapter with a dedicated consultant home. Verify denied
+   workspace writes, inaccessible credentials of peers and disabled tools.
+   Test one harmless live prompt in each direction with approval.
+4. Split the Guix manifest into shared and per-agent packages. Retain
+   package definitions and pin channels. Explore Scheme records for
+   command, capabilities, permitted peers, network policy and budgets.
+5. Add explicit opt-in parallel consultation with per-provider spending
+   limits, partial results and cancellation. Consider MCP after the CLI
+   protocol stabilizes.

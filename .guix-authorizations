@@ -1,0 +1,7 @@
+;; -*- mode:scheme -*-
+
+(authorizations
+ (version 0)
+ ( ;; primary: "056A 3FE0 14C4 4F0B F3BC  554D 933D 84F0 AF17 4440"
+  ("B388 1F2B 28BF 418F 7974  9972 E6DD BED1 04B1 6C20"
+   (name "blixodus"))))
