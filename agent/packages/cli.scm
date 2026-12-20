@@ -8,7 +8,6 @@
   #:use-module (gnu packages elf)
   #:use-module (gnu packages musl))
 
-
 (define-public codex-cli
   (package
     (name "codex-cli")
@@ -75,7 +74,6 @@ precompiled Linux distribution, including its execution server,
 sandbox, search tools and supporting resources.")
     (license license:asl2.0)))
 
-
 (define-public claude-code-cli
   (package
     (name "claude-code-cli")
@@ -120,17 +118,17 @@ codebase, edit files and run commands from the terminal.")
     ;; Proprietary. See https://github.com/anthropics/claude-code/blob/main/LICENSE.md
     (license #f)))
 
-
 (define-public antigravity-cli
   (package
     (name "antigravity-cli")
-    (version "1.6.1")
+    ;; Keep the build ID in version so guix refresh updates the entire path.
+    (version "1.6.1-5833254750781440")
     (source
      (origin
        (method url-fetch)
        (uri (string-append
              "https://storage.googleapis.com/antigravity-public/antigravity-cli/"
-             version "-5833254750781440/linux-x64-musl/cli_linux_x64_musl.tar.gz"))
+             version "/linux-x64-musl/cli_linux_x64_musl.tar.gz"))
        (sha256
         (base32 "1n49rzkfam584g753nx581dkrrpjkb181i04bnm9h4ab5gcj4nqf"))))
     (supported-systems '("x86_64-linux"))
