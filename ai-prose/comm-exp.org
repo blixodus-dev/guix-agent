@@ -15,7 +15,7 @@ where they look for the manifest and relay script too.
 
 - Use Guix with working container support and the channels providing
   =codex-cli-blix=, =antigravity-cli-blix=, =claude-cli-blix= and =gitea-cli-blix=. The =guix-agent= channel
-  does not provide these =-blix= packages. The copied [[file:../manifest.scm][manifest]] also includes document tools inherited
+  does not provide these =-blix= packages. The copied [[file:../manifest][manifest]] also includes document tools inherited
   from the original project. A stock Guix installation may fail at package
   resolution. Review the manifest before running it.
 - Provide dedicated =git/=, =gitea-cli/= and =gh/= configuration directories under

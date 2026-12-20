@@ -15,7 +15,7 @@ The proposed `guix agent` command is still in the design stage.
   `agent/packages/cli.scm`. It defines `codex-cli`, `claude-code-cli` and
   `antigravity-cli` for `x86_64-linux`.
 - For container mounts, persistent homes and startup commands, inspect the
-  corresponding `bin/*-container` launcher. All four use `manifest.scm`,
+  corresponding `bin/*-container` launcher. All four use `manifest`,
   which still references external `-blix` packages.
 - For the Codex-to-Vibe experiment, start with `ai-prose/comm-exp.org`.
   `bin/vibe-container --serve-codex` starts the consultant.

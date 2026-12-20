@@ -32,7 +32,7 @@ exec guix shell \
     --share="$project_root=$container_project" \
     --expose="$agent_config/gh=$container_home/.config/gh" \
     --expose="$agent_config/git=$container_home/.config/git" \
-    -m "$project_root/manifest.scm" \
+    -m "$project_root/manifest" \
     -- codex --cd "$container_project" \
         -c 'sandbox_workspace_write.network_access=true' \
         "$@"

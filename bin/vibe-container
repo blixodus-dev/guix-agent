@@ -36,7 +36,7 @@ if [ "${1-}" = --serve-codex ]; then
     (umask 077; mkdir -p "$relay")
     set -- --share="$relay=/relay" \
         --expose="$project_root/bin/ask-vibe.py=/ask-vibe" \
-        -m "$project_root/manifest.scm" -- bash -c "$bootstrap"'
+        -m "$project_root/manifest" -- bash -c "$bootstrap"'
             work=$(mktemp -d)
             cd "$work"
             exec python3 /ask-vibe --serve
@@ -45,7 +45,7 @@ else
     set -- --share="$project_root=$container_project" \
         --expose="$agent_config/gh=$container_home/.config/gh" \
         --expose="$agent_config/git=$container_home/.config/git" \
-        -m "$project_root/manifest.scm" -- bash -c "$bootstrap"'
+        -m "$project_root/manifest" -- bash -c "$bootstrap"'
             cd "$HOME/workspace" || exit 1
             exec "$HOME/.venv/bin/vibe" "$@"
         ' vibe "$@"
