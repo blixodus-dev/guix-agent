@@ -36,10 +36,7 @@ else
     set -- --share="$project_root=$container_project" \
         --expose="$agent_config/gh=$container_home/.config/gh" \
         --expose="$agent_config/git=$container_home/.config/git" \
-        -- bash -euc '
-            cd "$HOME/workspace"
-            exec vibe "$@"
-        ' vibe "$@"
+        -- vibe --workdir "$container_project" "$@"
 fi
 
 exec guix shell \
