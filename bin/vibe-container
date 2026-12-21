@@ -44,7 +44,6 @@ exec guix shell \
     --container \
     --nesting \
     --network \
-    --emulate-fhs \
     --user=vibe \
     --no-cwd \
     --share="$project_home=$container_home" \

@@ -1,0 +1,56 @@
+#+title: Design document (human written)
+
+* Local models as packages
+* CLI tools as copy packages
+All CLI tools in this channel will for now use the =copy-build-system= due to
+ease of use and maintainability, also some of them are proprietary.
+
+* Agents
+All agents are run as guix containers to isolate them from the rest of the system using namespaces and sharing only what the user deems necessary.
+
+Overall we want agents to be configured something like what is below.
+
+#+begin_src scheme
+  (define vibe-project1
+    (agent
+     (name "vibe-project1")
+     (agent-type vibe)
+     (home 'persistent)
+     (user "vibe")
+     (share (list project1 "/home/user/directory"))
+     (expose (list "/home/user/useful_tokens"))
+     (auth shared-auth)
+     (packages (list gcc-toolchain git guix))
+     (network? #t)
+     (nesting? #t)))
+#+end_src
+
+Agents are managed by a guix service like below.
+
+#+begin_src scheme
+  (service home-agent-service-type
+           (home-agent-configuration
+            (agents
+             (list agent1 vibe-project1 general-codex))))
+#+end_src
+
+* Authentication
+For authentication each agent should provide a configuration field =auth= that can be shared among the agent containers
+
+* CLI commands
+=guix= command line interface should be extended to have an =agent= command
+
+#+begin_src bash
+  # Run an agent CLI
+  guix agent vibe-project1
+  # Run command in agent persistent container
+  guix agent vibe-project1 -- bash
+  # Authenticate (may be shared between multiple agents)
+  guix agent auth vibe-auth1
+  # List agents available
+  guix agent list
+  # List shared authentications
+  guix agent auth list
+  # Create ephemeral agent (some type, auth and set of packages)
+  guix agent --type=vibe --auth=shared-auth1 --manifest=manifest.scm
+#+end_src
