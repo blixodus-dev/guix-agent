@@ -13,7 +13,7 @@
 (define-public vibe-app-server
   (package
     (name "vibe-app-server")
-    (version "3.2.7")
+    (version "3.2.9")
     (source
      (origin
        (method url-fetch)
@@ -21,7 +21,7 @@
              "https://github.com/mistralai/mistral-vibe/releases/download/v"
              version "/vibe-app-server-linux-x86_64-" version ".zip"))
        (sha256
-        (base32 "04c81ml3y1086rd894cx0j0d5ingkg6g24zj6l4aqacw7zvdxifg"))))
+        (base32 "1xvl5wdqkfn4ypabyi1brmzhhs8d1vi1jb6nzphdp67xsk4py1hc"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf unzip))
@@ -56,7 +56,7 @@
 (define-public vibe-cli
   (package
     (name "vibe-cli")
-    (version "3.2.7")
+    (version "3.2.9")
     (source
      (origin
        (method url-fetch)
@@ -64,7 +64,7 @@
              "https://github.com/mistralai/mistral-vibe/releases/download/v"
              version "/vibe-acp-linux-x86_64-" version ".zip"))
        (sha256
-        (base32 "0advmd5alvvz9pq0a5hd1d0jrvvfvrhzhpw6pwn3kff20iq0ph8q"))))
+        (base32 "11n9s6ks1f8gad4fggmppyblaz7ryllsnyv8lay8wwpqn7ylnxwi"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf unzip))
@@ -115,7 +115,7 @@ with its standalone application server.")
 (define-public codex-cli
   (package
     (name "codex-cli")
-    (version "0.179.0")
+    (version "0.180.0")
     (source
      (origin
        (method url-fetch)
@@ -128,7 +128,7 @@ with its standalone application server.")
         (string-append name "-" version ".tar.gz"))
        (sha256
         (base32
-         "1kxk3v7p6whkyfvfmzfivzb0xkvg1f7zp1k9qda6v6wra88xsns1"))))
+         "1chcnw8dqcxgpaknnpd2mncx925x1wsxgfv7wwc5lzdbjb1vrf1c"))))
     (build-system copy-build-system)
     (supported-systems '("x86_64-linux"))
     (arguments
@@ -181,7 +181,7 @@ sandbox, search tools and supporting resources.")
 (define-public claude-code-cli
   (package
     (name "claude-code-cli")
-    (version "2.1.353")
+    (version "2.1.357")
     ;; Check linux-x64-musl in VERSION/manifest.json when updating.
     (source
      (origin
@@ -190,7 +190,7 @@ sandbox, search tools and supporting resources.")
                            version "/linux-x64-musl/claude"))
        (file-name (string-append "claude-" version))
        (sha256
-        (base32 "10j45a26axr5w1543fprn0lyyjrgpfp4nspfw8sgldxkj85yrn69"))))
+        (base32 "0y84pa7hs3sh8xnjrb3mf4bq0bm1j8a57268mwga1jnvhkq4gcvr"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf))
