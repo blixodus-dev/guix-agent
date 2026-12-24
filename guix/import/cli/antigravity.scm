@@ -15,13 +15,13 @@
   ;; The manifest uses the release number.  The archive path and Guix
   ;; version also include the numeric build ID.
   (define archive-path
-    "/linux-x64-musl/cli_linux_x64_musl.tar.gz")
+    "/linux-x64/cli_linux_x64.tar.gz")
   (define requested-release
     (and version (not partial-version?) (car (string-split version #\-))))
   (and-let* ((manifest (fetch-manifest %antigravity-base requested-release))
              (release (assoc-ref manifest "version"))
              (platforms (assoc-ref manifest "platforms"))
-             (asset (assoc-ref platforms "linux-x64-musl"))
+             (asset (assoc-ref platforms "linux-x64"))
              (url (assoc-ref asset "url"))
              (build-version (basename (dirname (dirname url))))
              ((string-match (string-append "^" (regexp-quote release) "-[0-9]+$")
