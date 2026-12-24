@@ -25,6 +25,7 @@ exec guix shell \
     --container \
     --nesting \
     --network \
+    --preserve='^TERM$' \
     --user=pi \
     --no-cwd \
     --share="$project_home=$container_home" \
@@ -34,5 +35,11 @@ exec guix shell \
     -m "$project_root/manifest" \
     -- bash -c '
         cd "$HOME/workspace" || exit 1
-        exec pi "$@"
+        if [ "$#" -ne 0 ] || [ ! -t 0 ] || [ ! -t 1 ] || [ "${TERM-}" = dumb ]; then
+            exec pi "$@"
+        fi
+
+        trap "printf \"\033[?1049l\"" EXIT
+        printf "\033[?1049h\033[H"
+        pi --tui-mode regular
     ' pi "$@"
