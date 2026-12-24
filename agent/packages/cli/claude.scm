@@ -10,7 +10,7 @@
 (define-public claude-code-cli
   (package
     (name "claude-code-cli")
-    (version "2.1.357")
+    (version "2.1.358")
     ;; Check linux-x64-musl in VERSION/manifest.json when updating.
     (source
      (origin
@@ -19,7 +19,7 @@
                            version "/linux-x64-musl/claude"))
        (file-name (string-append "claude-" version))
        (sha256
-        (base32 "0y84pa7hs3sh8xnjrb3mf4bq0bm1j8a57268mwga1jnvhkq4gcvr"))))
+        (base32 "1b63qk9hx9p9ax0bc38k5qqi1bbzaq3sdx1rrllf3kxij155fk7g"))))
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf))
