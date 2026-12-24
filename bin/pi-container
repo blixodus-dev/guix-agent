@@ -22,7 +22,6 @@ chmod 700 "$project_home"
 agent_config="${XDG_CONFIG_HOME:-$HOME/.config}/ai-agent"
 
 exec guix shell \
-    --rebuild-cache \
     --container \
     --nesting \
     --network \
