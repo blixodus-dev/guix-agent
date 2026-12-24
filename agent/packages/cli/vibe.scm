@@ -7,7 +7,8 @@
   #:use-module (gnu packages base)
   #:use-module (gnu packages bash)
   #:use-module (gnu packages compression)
-  #:use-module (gnu packages elf))
+  #:use-module (gnu packages elf)
+  #:use-module (gnu packages nss))
 
 (define-public vibe-app-server
   (package
@@ -67,7 +68,7 @@
     (supported-systems '("x86_64-linux"))
     (build-system copy-build-system)
     (native-inputs (list patchelf unzip))
-    (inputs (list bash-minimal glibc vibe-app-server))
+    (inputs (list bash-minimal glibc nss-certs vibe-app-server))
     (arguments
      (list
       #:strip-binaries? #f
