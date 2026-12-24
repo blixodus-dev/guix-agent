@@ -15,6 +15,7 @@
         (list antigravity-cli
               claude-code-cli
               codex-cli
+              omp-cli
               opencode-cli
               pi-cli
               vibe-cli))

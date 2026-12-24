@@ -1,0 +1,39 @@
+#!/bin/sh
+set -eu
+
+cd "${PROJECT_ROOT:-$PWD}"
+
+project_root=$(pwd -P)
+project_path=${project_root#"$HOME"/}
+
+state_home="$HOME/agents/omp"
+project_home="${state_home%/}/${project_path#/}"
+
+container_home="/home/omp"
+container_project="$container_home/workspace"
+
+(
+    umask 077
+    mkdir -p "$project_home"
+)
+
+chmod 700 "$project_home"
+
+agent_config="${XDG_CONFIG_HOME:-$HOME/.config}/ai-agent"
+
+exec guix shell \
+    --rebuild-cache \
+    --container \
+    --nesting \
+    --network \
+    --user=omp \
+    --no-cwd \
+    --share="$project_home=$container_home" \
+    --share="$project_root=$container_project" \
+    --expose="$agent_config/gh=$container_home/.config/gh" \
+    --expose="$agent_config/git=$container_home/.config/git" \
+    -m "$project_root/manifest" \
+    -- bash -c '
+        cd "$HOME/workspace" || exit 1
+        exec omp "$@"
+    ' omp "$@"

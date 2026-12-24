@@ -4,6 +4,7 @@
   #:use-module (guix gexp)
   #:use-module (guix build-system copy)
   #:use-module ((guix licenses) #:prefix license:)
+  #:use-module (gnu packages bash)
   #:use-module (gnu packages elf)
   #:use-module (gnu packages musl))
 
@@ -24,6 +25,7 @@
     (build-system copy-build-system)
     (native-inputs (list patchelf))
     (inputs (list musl))
+    (propagated-inputs (list bash))
     (arguments
      '(#:strip-binaries? #f
        ;; musl's loader provides libc itself. Test by running the executable.
