@@ -1,0 +1,86 @@
+#!/bin/sh
+set -eu
+
+launcher=$(readlink -f -- "$0")
+channel_root=$(dirname -- "$(dirname -- "$launcher")")
+
+cd "${PROJECT_ROOT:-$PWD}"
+project_root=$(pwd -P)
+project_path=${project_root#"$HOME"/}
+project_home="$HOME/agents/chatgpt/${project_path#/}"
+
+container_home=/home/chatgpt
+container_project="$container_home/workspace"
+container_runtime=/run/user/1000
+xauthority=
+
+wayland_socket=${WAYLAND_DISPLAY:-}
+case "$wayland_socket" in
+    /*|'') ;;
+    *) wayland_socket=${XDG_RUNTIME_DIR:+$XDG_RUNTIME_DIR/$wayland_socket} ;;
+esac
+
+if [ -S "$wayland_socket" ]; then
+    display_mapping="$wayland_socket=$container_runtime/wayland-0"
+    display_environment=WAYLAND_DISPLAY=wayland-0
+    set -- --ozone-platform=wayland "$@"
+else
+    case "${DISPLAY:-}" in
+        :*|unix:*) x_display=${DISPLAY#*:} ;;
+        *) x_display= ;;
+    esac
+    x_number=${x_display%%.*}
+    case "$x_number" in
+        ''|*[!0-9]*) x_socket= ;;
+        *) x_socket="/tmp/.X11-unix/X$x_number" ;;
+    esac
+    if [ ! -S "$x_socket" ]; then
+        printf '%s\n' 'chatgpt-container requires a local Wayland or X11 display.' >&2
+        exit 1
+    fi
+    display_mapping="$x_socket"
+    display_environment="DISPLAY=:$x_display"
+    xauthority=${XAUTHORITY:-$HOME/.Xauthority}
+fi
+
+(
+    umask 077
+    mkdir -p -- "$project_home"
+)
+chmod 700 -- "$project_home"
+
+set -- \
+    --container \
+    --emulate-fhs \
+    --network \
+    --user=chatgpt \
+    --no-cwd \
+    --cwd="$container_project" \
+    --share="$project_home=$container_home" \
+    --share="$project_root=$container_project" \
+    --expose="$display_mapping" \
+    --symlink="$container_runtime/nss/libnssckbi.so=lib/nss/libnssckbi.so" \
+    --preserve="$display_environment" \
+    --preserve="XDG_RUNTIME_DIR=$container_runtime" \
+    -L "$channel_root" -q \
+    codex-desktop bash coreutils dbus findutils git grep gsettings-desktop-schemas \
+    icecat-minimal nss nss-certs sed xdg-utils \
+    -- dbus-run-session -- sh -ec '
+        export BROWSER=icecat
+        export LD_LIBRARY_PATH="$XDG_RUNTIME_DIR/nss${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+        export XDG_DATA_DIRS="$GUIX_ENVIRONMENT/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+        mkdir -p -- "${XDG_CONFIG_HOME:-$HOME/.config}"
+        xdg-mime default icecat.desktop text/html \
+            x-scheme-handler/http x-scheme-handler/https
+        xdg-mime default chatgpt.desktop x-scheme-handler/codex
+        exec chatgpt "$@"
+    ' chatgpt "$@"
+
+if [ -n "$xauthority" ] && [ -f "$xauthority" ]; then
+    set -- \
+        --expose="$xauthority=$container_runtime/Xauthority" \
+        --preserve="XAUTHORITY=$container_runtime/Xauthority" \
+        "$@"
+fi
+
+exec guix shell "$@"
